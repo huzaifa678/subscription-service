@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   Inject,
   Injectable,
   OnApplicationShutdown,
@@ -11,6 +12,9 @@ import { SubscriptionCreationError } from '@domain/subscription.errors';
 import { SUBSCRIPTION_REPOSITORY } from '@application/ports/subscription-repository.port';
 import type { SubscriptionRepositoryPort } from '@application/ports/subscription-repository.port';
 import { EventStoreConcurrencyError } from '@application/ports/event-store.port';
+import { IDEMPOTENCY_STORE } from '@application/ports/idempotency-store.port';
+import type { IdempotencyStorePort } from '@application/ports/idempotency-store.port';
+import { fingerprint, runIdempotent } from '@application/support/idempotent';
 import { CircuitBreakerService } from '@infra/resilience/circuit-breaker.service';
 import type { Breaker } from '@application/support/breaker';
 
@@ -32,6 +36,8 @@ export class CreateSubscription implements OnApplicationShutdown {
   constructor(
     @Inject(SUBSCRIPTION_REPOSITORY)
     private readonly repository: SubscriptionRepositoryPort,
+    @Inject(IDEMPOTENCY_STORE)
+    private readonly idempotencyStore: IdempotencyStorePort,
     breakerService: CircuitBreakerService,
   ) {
     this.breaker = breakerService.create(
@@ -49,16 +55,32 @@ export class CreateSubscription implements OnApplicationShutdown {
     input: CreateSubscriptionInput,
     idempotencyKey?: string,
   ): Promise<Subscription> {
+    // A deterministic id (from the key) is the crash-reclaim safety net: a re-run collides on the
+    // event store. The store gives the replay / in-flight / fingerprint semantics on top.
     const id = idempotencyKey
       ? uuidv5(`subscription:${idempotencyKey}`, IDEMPOTENCY_NAMESPACE)
       : undefined;
 
+    return runIdempotent(
+      this.idempotencyStore,
+      idempotencyKey,
+      fingerprint(input.userId, input.planId, input.billingCustomerId),
+      () => this.createOnce(input, id),
+      (subscription) => subscription.id,
+      (resultId) => this.loadOrThrow(resultId),
+    );
+  }
+
+  private async createOnce(
+    input: CreateSubscriptionInput,
+    id?: string,
+  ): Promise<Subscription> {
     try {
       const result = await this.breaker.fire(Subscription.create(input, id));
       if (!result) throw new SubscriptionCreationError();
       return result;
     } catch (error) {
-      // Replay: a retry with the same key produced the same id, which collided on the event
+      // A crash-reclaim re-run produced the same deterministic id, which collided on the event
       // store's uniqueness; return the subscription the original request created.
       if (id && error instanceof EventStoreConcurrencyError) {
         const existing = await this.repository.findById(id);
@@ -66,6 +88,16 @@ export class CreateSubscription implements OnApplicationShutdown {
       }
       throw error;
     }
+  }
+
+  private async loadOrThrow(id: string): Promise<Subscription> {
+    const existing = await this.repository.findById(id);
+    if (!existing) {
+      throw new ConflictException(
+        'The idempotent result is no longer available; retry with a new key',
+      );
+    }
+    return existing;
   }
 
   onApplicationShutdown() {
