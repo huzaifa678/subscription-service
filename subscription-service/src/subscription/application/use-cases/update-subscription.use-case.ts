@@ -8,6 +8,9 @@ import {
 import { SUBSCRIPTION_REPOSITORY } from '@application/ports/subscription-repository.port';
 import type { SubscriptionRepositoryPort } from '@application/ports/subscription-repository.port';
 import { EventStoreConcurrencyError } from '@application/ports/event-store.port';
+import { IDEMPOTENCY_STORE } from '@application/ports/idempotency-store.port';
+import type { IdempotencyStorePort } from '@application/ports/idempotency-store.port';
+import { fingerprint, runIdempotent } from '@application/support/idempotent';
 
 /** Load-modify-save retries before surfacing a concurrency conflict. */
 const MAX_ATTEMPTS = 3;
@@ -29,9 +32,26 @@ export class UpdateSubscription {
   constructor(
     @Inject(SUBSCRIPTION_REPOSITORY)
     private readonly repository: SubscriptionRepositoryPort,
+    @Inject(IDEMPOTENCY_STORE)
+    private readonly idempotencyStore: IdempotencyStorePort,
   ) {}
 
   async execute(
+    id: string,
+    input: UpdateSubscriptionInput,
+    idempotencyKey?: string,
+  ): Promise<Subscription> {
+    return runIdempotent(
+      this.idempotencyStore,
+      idempotencyKey,
+      fingerprint(id, JSON.stringify(input)),
+      () => this.updateOnce(id, input),
+      (subscription) => subscription.id,
+      () => this.loadOrThrow(id),
+    );
+  }
+
+  private async updateOnce(
     id: string,
     input: UpdateSubscriptionInput,
   ): Promise<Subscription> {
@@ -51,5 +71,11 @@ export class UpdateSubscription {
     }
     // Unreachable: the loop either returns or throws on the final attempt.
     throw new SubscriptionConcurrencyError(id);
+  }
+
+  private async loadOrThrow(id: string): Promise<Subscription> {
+    const existing = await this.repository.findById(id);
+    if (!existing) throw new SubscriptionNotFoundError(id);
+    return existing;
   }
 }

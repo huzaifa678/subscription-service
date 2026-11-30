@@ -41,11 +41,15 @@ export class SubscriptionResolver {
   updateSubscription(
     @Args('id', { type: () => ID }) id: string,
     @Args('input') input: UpdateSubscriptionInput,
+    @Context()
+    ctx?: { req?: { headers?: Record<string, string | string[] | undefined> } },
   ) {
+    const raw = ctx?.req?.headers?.['idempotency-key'];
+    const idempotencyKey = Array.isArray(raw) ? raw[0] : raw;
     return this.trace(
       `updateSubscription id=${id}`,
       'subscription.update',
-      () => this.updateSubscriptionUseCase.execute(id, input),
+      () => this.updateSubscriptionUseCase.execute(id, input, idempotencyKey),
     );
   }
 

@@ -3,6 +3,8 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { SubscriptionOrmEntity } from '@infra/persistence/subscription.orm-entity';
 import { SubscriptionEventOrmEntity } from '@infra/persistence/subscription-event.orm-entity';
 import { SubscriptionSnapshotOrmEntity } from '@infra/persistence/subscription-snapshot.orm-entity';
+import { IdempotencyKeyOrmEntity } from '@infra/persistence/idempotency-key.orm-entity';
+import { TypeOrmIdempotencyStore } from '@infra/persistence/typeorm-idempotency-store.adapter';
 import { SubscriptionEventSerializer } from '@infra/persistence/subscription-event.serializer';
 import { EventStoreAdapter } from '@infra/persistence/event-store.adapter';
 import { SubscriptionSnapshotStoreAdapter } from '@infra/persistence/subscription-snapshot-store.adapter';
@@ -18,6 +20,7 @@ import { SUBSCRIPTION_PROJECTION } from '@application/ports/subscription-project
 import { EVENT_STORE } from '@application/ports/event-store.port';
 import { SUBSCRIPTION_SNAPSHOT_STORE } from '@application/ports/subscription-snapshot-store.port';
 import { EVENT_PUBLISHER } from '@application/ports/event-publisher.port';
+import { IDEMPOTENCY_STORE } from '@application/ports/idempotency-store.port';
 import { LoggerModule } from '../../logger.module';
 
 /**
@@ -36,6 +39,7 @@ import { LoggerModule } from '../../logger.module';
       SubscriptionOrmEntity,
       SubscriptionEventOrmEntity,
       SubscriptionSnapshotOrmEntity,
+      IdempotencyKeyOrmEntity,
     ]),
     LoggerModule,
   ],
@@ -46,6 +50,7 @@ import { LoggerModule } from '../../logger.module';
     SubscriptionSnapshotStoreAdapter,
     SubscriptionProjectionAdapter,
     EventSourcedSubscriptionRepository,
+    TypeOrmIdempotencyStore,
     // Messaging: producer (transport), Avro mapper, and the outbox relay.
     SubscriptionEventsProducer,
     SubscriptionAvroMapper,
@@ -70,11 +75,13 @@ import { LoggerModule } from '../../logger.module';
       useExisting: SubscriptionProjectionAdapter,
     },
     { provide: EVENT_PUBLISHER, useExisting: SubscriptionEventsProducer },
+    { provide: IDEMPOTENCY_STORE, useExisting: TypeOrmIdempotencyStore },
   ],
   exports: [
     SUBSCRIPTION_REPOSITORY,
     SUBSCRIPTION_READ_MODEL,
     EVENT_PUBLISHER,
+    IDEMPOTENCY_STORE,
     CircuitBreakerService,
   ],
 })
