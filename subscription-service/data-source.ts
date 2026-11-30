@@ -4,6 +4,7 @@ import { DataSource } from 'typeorm';
 import { SubscriptionOrmEntity } from '@infra/persistence/subscription.orm-entity';
 import { SubscriptionEventOrmEntity } from '@infra/persistence/subscription-event.orm-entity';
 import { SubscriptionSnapshotOrmEntity } from '@infra/persistence/subscription-snapshot.orm-entity';
+import { IdempotencyKeyOrmEntity } from '@infra/persistence/idempotency-key.orm-entity';
 
 export const AppDataSource = new DataSource({
   type: 'postgres',
@@ -16,6 +17,7 @@ export const AppDataSource = new DataSource({
     SubscriptionOrmEntity,
     SubscriptionEventOrmEntity,
     SubscriptionSnapshotOrmEntity,
+    IdempotencyKeyOrmEntity,
   ],
   migrations: [__dirname + '/migrations/*{.ts,.js}'],
   synchronize: false,
