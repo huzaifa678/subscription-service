@@ -7,9 +7,12 @@ import { CircuitBreakerService } from '@infra/resilience/circuit-breaker.service
 import { CreateSubscription } from '@application/use-cases/create-subscription.use-case';
 import { SUBSCRIPTION_REPOSITORY } from '@application/ports/subscription-repository.port';
 import { EVENT_PUBLISHER } from '@application/ports/event-publisher.port';
+import { IDEMPOTENCY_STORE } from '@application/ports/idempotency-store.port';
 import { SubscriptionOrmEntity } from '@infra/persistence/subscription.orm-entity';
 import { SubscriptionEventOrmEntity } from '@infra/persistence/subscription-event.orm-entity';
 import { SubscriptionSnapshotOrmEntity } from '@infra/persistence/subscription-snapshot.orm-entity';
+import { IdempotencyKeyOrmEntity } from '@infra/persistence/idempotency-key.orm-entity';
+import { TypeOrmIdempotencyStore } from '@infra/persistence/typeorm-idempotency-store.adapter';
 import { SubscriptionEventSerializer } from '@infra/persistence/subscription-event.serializer';
 import { EventStoreAdapter } from '@infra/persistence/event-store.adapter';
 import { SubscriptionSnapshotStoreAdapter } from '@infra/persistence/subscription-snapshot-store.adapter';
@@ -58,6 +61,7 @@ describe('CreateSubscription + outbox relay (Integration)', () => {
             SubscriptionOrmEntity,
             SubscriptionEventOrmEntity,
             SubscriptionSnapshotOrmEntity,
+            IdempotencyKeyOrmEntity,
           ],
           synchronize: true,
         }),
@@ -65,6 +69,7 @@ describe('CreateSubscription + outbox relay (Integration)', () => {
           SubscriptionOrmEntity,
           SubscriptionEventOrmEntity,
           SubscriptionSnapshotOrmEntity,
+          IdempotencyKeyOrmEntity,
         ]),
       ],
       providers: [
@@ -76,12 +81,14 @@ describe('CreateSubscription + outbox relay (Integration)', () => {
         SubscriptionAvroMapper,
         SubscriptionEventRelay,
         CreateSubscription,
+        TypeOrmIdempotencyStore,
         { provide: CircuitBreakerService, useValue: mockBreakerService },
         { provide: WinstonLogger, useValue: mockLogger },
         {
           provide: SUBSCRIPTION_REPOSITORY,
           useExisting: EventSourcedSubscriptionRepository,
         },
+        { provide: IDEMPOTENCY_STORE, useExisting: TypeOrmIdempotencyStore },
         { provide: EVENT_PUBLISHER, useValue: mockEventsProducer },
       ],
     }).compile();

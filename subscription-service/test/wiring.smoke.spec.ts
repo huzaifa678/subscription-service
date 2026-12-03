@@ -4,6 +4,7 @@ import { SubscriptionModule } from '../src/subscription/subscription.module';
 import { SubscriptionOrmEntity } from '@infra/persistence/subscription.orm-entity';
 import { SubscriptionEventOrmEntity } from '@infra/persistence/subscription-event.orm-entity';
 import { SubscriptionSnapshotOrmEntity } from '@infra/persistence/subscription-snapshot.orm-entity';
+import { IdempotencyKeyOrmEntity } from '@infra/persistence/idempotency-key.orm-entity';
 import { EventSourcedSubscriptionRepository } from '@infra/persistence/event-sourced-subscription.repository';
 import { SubscriptionProjectionAdapter } from '@infra/persistence/subscription-projection.adapter';
 import { SubscriptionEventsProducer } from '@infra/messaging/subscription.event.producer';
@@ -36,6 +37,8 @@ describe('Subscription module wiring', () => {
       .overrideProvider(getRepositoryToken(SubscriptionEventOrmEntity))
       .useValue({})
       .overrideProvider(getRepositoryToken(SubscriptionSnapshotOrmEntity))
+      .useValue({})
+      .overrideProvider(getRepositoryToken(IdempotencyKeyOrmEntity))
       .useValue({})
       .overrideProvider(getDataSourceToken())
       .useValue({})
