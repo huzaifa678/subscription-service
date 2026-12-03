@@ -65,5 +65,7 @@ async function replay<T>(
 
 /** Stable hash of the request, so a replay of a reused key with a changed body is rejected. */
 export function fingerprint(...parts: Array<string | undefined>): string {
-  return createHash('sha256').update(parts.map((p) => p ?? '').join('\n')).digest('hex');
+  return createHash('sha256')
+    .update(parts.map((p) => p ?? '').join('\n'))
+    .digest('hex');
 }

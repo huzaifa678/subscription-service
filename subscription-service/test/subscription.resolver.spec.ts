@@ -53,7 +53,11 @@ describe('SubscriptionResolver', () => {
     mockUpdate.execute.mockResolvedValue({ id: '1', ...input });
 
     const ctx = { req: { headers: { 'idempotency-key': 'key-2' } } };
-    const result = await resolver.updateSubscription('1', input as any, ctx as any);
+    const result = await resolver.updateSubscription(
+      '1',
+      input as any,
+      ctx as any,
+    );
 
     expect(mockUpdate.execute).toHaveBeenCalledWith('1', input, 'key-2');
     expect(result.status).toBe('ACTIVE');

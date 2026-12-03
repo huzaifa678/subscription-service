@@ -27,7 +27,11 @@ class FakeIdempotencyStore implements IdempotencyStorePort {
   }
   async complete(key: string, result: string): Promise<void> {
     const entry = this.entries.get(key)!;
-    this.entries.set(key, { ...entry, status: IdempotencyStatus.COMPLETED, result });
+    this.entries.set(key, {
+      ...entry,
+      status: IdempotencyStatus.COMPLETED,
+      result,
+    });
   }
   async release(key: string): Promise<void> {
     this.entries.delete(key);
@@ -50,7 +54,9 @@ describe('subscription idempotency', () => {
         saved.push(s);
         return s;
       }),
-      findById: jest.fn(async (id: string) => saved.find((s) => s.id === id) ?? null),
+      findById: jest.fn(
+        async (id: string) => saved.find((s) => s.id === id) ?? null,
+      ),
     };
 
     const useCase = new CreateSubscription(
@@ -68,13 +74,19 @@ describe('subscription idempotency', () => {
   });
 
   it('updateSubscription replays on retry with the same key', async () => {
-    const existing = Subscription.create({ userId: 'u1', planId: 'p1' }).markPersisted();
+    const existing = Subscription.create({
+      userId: 'u1',
+      planId: 'p1',
+    }).markPersisted();
     const repository = {
       findById: jest.fn(async () => existing),
       save: jest.fn(async (s: Subscription) => s),
     };
 
-    const useCase = new UpdateSubscription(repository as any, new FakeIdempotencyStore());
+    const useCase = new UpdateSubscription(
+      repository as any,
+      new FakeIdempotencyStore(),
+    );
 
     const input = { cancelAtPeriodEnd: true } as any;
     const first = await useCase.execute(existing.id, input, 'key-update');

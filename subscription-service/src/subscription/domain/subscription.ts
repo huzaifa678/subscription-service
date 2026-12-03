@@ -79,7 +79,10 @@ export class Subscription {
   // --- Commands (raise events) ---------------------------------------------
 
   /** Opens a new ACTIVE subscription with a fresh 30-day billing period. */
-  static create({ userId, planId }: NewSubscription, id?: string): Subscription {
+  static create(
+    { userId, planId }: NewSubscription,
+    id?: string,
+  ): Subscription {
     const now = new Date();
     // A caller-supplied id (derived from an Idempotency-Key) makes a retry collide on the event
     // store's uniqueness instead of opening a second subscription; otherwise the id is random.
