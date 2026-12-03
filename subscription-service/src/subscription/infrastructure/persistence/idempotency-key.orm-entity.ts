@@ -9,23 +9,23 @@ import { Column, Entity, PrimaryColumn } from 'typeorm';
 @Entity('idempotency_keys')
 export class IdempotencyKeyOrmEntity {
   @PrimaryColumn({ name: 'idempotency_key', type: 'varchar', length: 200 })
-  key: string;
+  key!: string;
 
   @Column({ name: 'fingerprint', type: 'varchar', length: 64 })
-  fingerprint: string;
+  fingerprint!: string;
 
   @Column({ name: 'status', type: 'varchar', length: 16 })
-  status: string;
+  status!: string;
 
   @Column({ name: 'result', type: 'text', nullable: true })
-  result: string | null;
+  result!: string | null;
 
   @Column({ name: 'expires_at', type: 'timestamptz' })
-  expiresAt: Date;
+  expiresAt!: Date;
 
   @Column({ name: 'created_at', type: 'timestamptz' })
-  createdAt: Date;
+  createdAt!: Date;
 
   @Column({ name: 'updated_at', type: 'timestamptz' })
-  updatedAt: Date;
+  updatedAt!: Date;
 }
