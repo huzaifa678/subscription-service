@@ -4,8 +4,59 @@ updates:
     directory: "/subscription-service"
     schedule:
       interval: "weekly"
+    # Cap concurrent PRs so multiple lockfile-touching branches don't pile up and
+    # produce a merge-conflicted pnpm-lock.yaml.
+    open-pull-requests-limit: 5
+    # Keep package.json ranges and the lockfile in step so a bumped lockfile can never
+    # drift from an un-bumped specifier.
+    versioning-strategy: increase
+    # Group families that MUST move together into one atomic lockfile change, so a bump
+    # can't leave the app with mismatched intra-family versions that fail to boot:
+    #   • @opentelemetry/* — mixed-version SDK packages break the tracer/meter wiring
+    #     (the auth-service equivalent of the botched auto-instrumentations-node bump).
+    #   • @nestjs/* — core/common/platform must share a version.
+    #   • the gRPC + protobuf + schema-registry stack is generated/consumed together.
+    groups:
+      nestjs:
+        patterns:
+          - "@nestjs/*"
+        update-types: ["minor", "patch"]
+      opentelemetry:
+        patterns:
+          - "@opentelemetry/*"
+        update-types: ["minor", "patch"]
+      grpc-proto:
+        patterns:
+          - "@grpc/*"
+          - "@bufbuild/*"
+          - "@kafkajs/*"
+          - "ts-proto"
+        update-types: ["minor", "patch"]
+      npm-minor-patch:
+        patterns:
+          - "*"
+        update-types: ["minor", "patch"]
+    ignore:
+      # Framework majors are breaking and need a hand migration, never an auto-bump.
+      - dependency-name: "@nestjs/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+    # Majors for everything else are deliberately left ungrouped: each arrives as its own
+    # PR for manual review and is never auto-merged (see dependabot-auto-merge.yml).
 
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "docker"
+    directory: "/subscription-service"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
