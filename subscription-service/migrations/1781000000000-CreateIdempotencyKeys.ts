@@ -28,6 +28,11 @@ export class CreateIdempotencyKeys1781000000000 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
+    if (process.env.ALLOW_DESTRUCTIVE_DOWN !== '1') {
+      throw new Error(
+        'Refusing destructive down migration (DROP would lose data). Roll forward with a new migration, or set ALLOW_DESTRUCTIVE_DOWN=1 to force (dev/teardown only).',
+      );
+    }
     await queryRunner.query(`DROP INDEX "idempotency_keys_expires_at_idx"`);
     await queryRunner.query(`DROP TABLE "idempotency_keys"`);
   }

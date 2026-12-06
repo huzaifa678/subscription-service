@@ -15,6 +15,11 @@ export class AddSubscriptionVersionColumn1777400000000 implements MigrationInter
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
+    if (process.env.ALLOW_DESTRUCTIVE_DOWN !== '1') {
+      throw new Error(
+        'Refusing destructive down migration (DROP would lose data). Roll forward with a new migration, or set ALLOW_DESTRUCTIVE_DOWN=1 to force (dev/teardown only).',
+      );
+    }
     await queryRunner.query(
       `ALTER TABLE "subscriptions" DROP COLUMN "version"`,
     );

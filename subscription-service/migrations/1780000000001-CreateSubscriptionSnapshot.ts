@@ -21,6 +21,11 @@ export class CreateSubscriptionSnapshot1780000000001 implements MigrationInterfa
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
+    if (process.env.ALLOW_DESTRUCTIVE_DOWN !== '1') {
+      throw new Error(
+        'Refusing destructive down migration (DROP would lose data). Roll forward with a new migration, or set ALLOW_DESTRUCTIVE_DOWN=1 to force (dev/teardown only).',
+      );
+    }
     await queryRunner.query(`DROP TABLE "subscription_snapshot"`);
   }
 }
