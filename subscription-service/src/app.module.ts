@@ -34,6 +34,15 @@ import { HealthController } from './controller/health.controller';
         min: parseInt(process.env.DB_POOL_MIN || '5'),
         idleTimeoutMillis: 30000,
         connectionTimeoutMillis: 2000,
+        // Bound server-side query time and stuck open transactions so an abandoned
+        // request can't leave a query running forever on Postgres (a zombie query).
+        // node-postgres applies these per connection; query_timeout also cancels
+        // client-side.
+        statement_timeout: parseInt(process.env.DB_STATEMENT_TIMEOUT_MS || '30000'),
+        idle_in_transaction_session_timeout: parseInt(
+          process.env.DB_IDLE_TX_TIMEOUT_MS || '60000',
+        ),
+        query_timeout: parseInt(process.env.DB_QUERY_TIMEOUT_MS || '30000'),
       },
     }),
     LoggerModule,
