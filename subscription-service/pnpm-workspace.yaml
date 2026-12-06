@@ -27,7 +27,7 @@ overrides:
   # CVE-2026-109383/109829/109869/87018 (TLS validation bypass, cache poisoning, DoS x2).
   'undici@>=7.0.0 <7.30.1': '7.30.1'
   # CVE-2026-137199 (command injection on Windows spawning batch files); eslint/execa/foreground-child dep.
-  'cross-spawn@>=7.0.0 <7.1.0': '7.1.0'
+  'cross-spawn@>=7.0.0 <7.1.1': '7.1.1'
   # CVE-2026-140009 (DoS). 7.x via subscriptions-transport-ws, 8.x via @nestjs/graphql / graphql-ws.
   'ws@>=7.0.0 <7.5.14': '7.5.14'
   'ws@>=8.0.0 <8.23.0': '8.23.0'
