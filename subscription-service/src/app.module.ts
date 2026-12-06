@@ -38,7 +38,9 @@ import { HealthController } from './controller/health.controller';
         // request can't leave a query running forever on Postgres (a zombie query).
         // node-postgres applies these per connection; query_timeout also cancels
         // client-side.
-        statement_timeout: parseInt(process.env.DB_STATEMENT_TIMEOUT_MS || '30000'),
+        statement_timeout: parseInt(
+          process.env.DB_STATEMENT_TIMEOUT_MS || '30000',
+        ),
         idle_in_transaction_session_timeout: parseInt(
           process.env.DB_IDLE_TX_TIMEOUT_MS || '60000',
         ),
