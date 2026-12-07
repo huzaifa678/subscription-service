@@ -23,6 +23,8 @@ jobs:
           load: true
           no-cache: true
           tags: subscription-service:scan
+          secrets: |
+              buf_token=${{ secrets.BUF_TOKEN }}
 
       - name: Trivy image scan (gate on fixable CRITICAL/HIGH)
         uses: aquasecurity/trivy-action@v0.36.0
