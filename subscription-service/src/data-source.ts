@@ -14,7 +14,8 @@ export const AppDataSource = new DataSource({
   password: process.env.POSTGRES_PASSWORD,
   database: process.env.POSTGRES_DB,
   // RDS enforces TLS (rds.force_ssl). sslmode=require.
-  ssl: process.env.POSTGRES_SSL === 'true' ? { rejectUnauthorized: false } : false,
+  ssl:
+    process.env.POSTGRES_SSL === 'true' ? { rejectUnauthorized: false } : false,
   entities: [
     SubscriptionOrmEntity,
     SubscriptionEventOrmEntity,
