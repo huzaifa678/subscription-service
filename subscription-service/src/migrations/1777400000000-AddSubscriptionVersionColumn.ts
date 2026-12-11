@@ -10,7 +10,7 @@ export class AddSubscriptionVersionColumn1777400000000 implements MigrationInter
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(
-      `ALTER TABLE "subscriptions" ADD "version" integer NOT NULL DEFAULT 1`,
+      `ALTER TABLE "subscriptions" ADD COLUMN IF NOT EXISTS "version" integer NOT NULL DEFAULT 1`,
     );
   }
 

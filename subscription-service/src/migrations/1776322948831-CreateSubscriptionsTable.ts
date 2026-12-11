@@ -22,7 +22,6 @@ export class CreateSubscriptionsTable1776322948831 implements MigrationInterface
         "cancelAtPeriodEnd" boolean NOT NULL DEFAULT false,
         "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL,
         "updatedAt" TIMESTAMP WITH TIME ZONE NOT NULL,
-        "version" integer NOT NULL DEFAULT 1,
         CONSTRAINT "PK_subscriptions" PRIMARY KEY ("id")
       )`,
     );
