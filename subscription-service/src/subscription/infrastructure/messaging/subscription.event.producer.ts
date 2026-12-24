@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import { Injectable, OnModuleInit } from '@nestjs/common';
-import { Kafka, Producer } from 'kafkajs';
+import { Kafka, KafkaConfig, Producer } from 'kafkajs';
+import { generateAuthToken } from 'aws-msk-iam-sasl-signer-js';
 import { SchemaRegistry, SchemaType } from '@kafkajs/confluent-schema-registry';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -23,14 +24,35 @@ export class SubscriptionEventsProducer
 
   async onModuleInit() {
     this.logger.log('subscription-event-producer: onModuleInit starting');
-    const kafka = new Kafka({
-      brokers: [process.env.KAFKA_BROKER || 'localhost:9092'],
+    const kafkaConfig: KafkaConfig = {
+      brokers: (process.env.KAFKA_BROKER || 'localhost:9092')
+        .split(',')
+        .map((b) => b.trim())
+        .filter(Boolean),
       clientId: process.env.KAFKA_CLIENT_ID || 'subscription-service',
       retry: {
         retries: Number(process.env.KAFKA_PRODUCER_RETRIES ?? 5),
         initialRetryTime: 300,
       },
-    });
+    };
+
+    if (
+      process.env.KAFKA_SECURITY_PROTOCOL === 'SASL_SSL' ||
+      process.env.KAFKA_SASL_MECHANISM === 'AWS_MSK_IAM'
+    ) {
+      const region =
+        process.env.AWS_REGION || process.env.AWS_DEFAULT_REGION || 'us-east-1';
+      kafkaConfig.ssl = true;
+      kafkaConfig.sasl = {
+        mechanism: 'oauthbearer',
+        oauthBearerProvider: async () => {
+          const { token } = await generateAuthToken({ region });
+          return { value: token };
+        },
+      };
+    }
+
+    const kafka = new Kafka(kafkaConfig);
     this.kafkaProducer = kafka.producer();
     await this.kafkaProducer.connect();
 
