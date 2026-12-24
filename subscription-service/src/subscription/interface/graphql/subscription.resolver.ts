@@ -59,8 +59,11 @@ export class SubscriptionResolver {
   ) {
     const raw = ctx?.req?.headers?.['idempotency-key'];
     const idempotencyKey = Array.isArray(raw) ? raw[0] : raw;
-    return traced(this.logger, 'createSubscription', 'subscription.create', () =>
-      this.createSubscriptionUseCase.execute(input, idempotencyKey),
+    return traced(
+      this.logger,
+      'createSubscription',
+      'subscription.create',
+      () => this.createSubscriptionUseCase.execute(input, idempotencyKey),
     );
   }
 
