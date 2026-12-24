@@ -8,6 +8,33 @@ import { UpdateSubscription } from '@application/use-cases/update-subscription.u
 import { withSpan } from '@lib/tracing';
 import { WinstonLogger } from '@logger/winston.logger';
 
+/**
+ * Wraps a resolver action with a span plus uniform start/success/failure logs.
+ *
+ * Kept as a module-level function rather than a class method on purpose: the
+ * resolver's GraphQL type is named `Subscription` (the reserved root operation
+ * type), so any extra method on the @Resolver class gets bound as a
+ * `Subscription.<name>` field resolver with no matching schema field, which
+ * makes @graphql-tools' makeExecutableSchema throw at boot
+ * ("Subscription.trace defined in resolvers, but not in schema").
+ */
+async function traced<T>(
+  logger: WinstonLogger,
+  label: string,
+  spanName: string,
+  action: () => Promise<T>,
+): Promise<T> {
+  logger.log(`subscription-resolver: ${label} starting`);
+  try {
+    const result = await withSpan(spanName, action);
+    logger.log(`subscription-resolver: ${label} succeeded`);
+    return result;
+  } catch (error) {
+    logger.error(`subscription-resolver: ${label} failed`, error);
+    throw error;
+  }
+}
+
 @Resolver(() => SubscriptionType)
 export class SubscriptionResolver {
   constructor(
@@ -19,7 +46,7 @@ export class SubscriptionResolver {
 
   @Query(() => SubscriptionType)
   subscription(@Args('id', { type: () => ID }) id: string) {
-    return this.trace(`findById id=${id}`, 'subscription.query', () =>
+    return traced(this.logger, `findById id=${id}`, 'subscription.query', () =>
       this.getSubscriptionUseCase.execute(id),
     );
   }
@@ -32,7 +59,7 @@ export class SubscriptionResolver {
   ) {
     const raw = ctx?.req?.headers?.['idempotency-key'];
     const idempotencyKey = Array.isArray(raw) ? raw[0] : raw;
-    return this.trace('createSubscription', 'subscription.create', () =>
+    return traced(this.logger, 'createSubscription', 'subscription.create', () =>
       this.createSubscriptionUseCase.execute(input, idempotencyKey),
     );
   }
@@ -46,27 +73,11 @@ export class SubscriptionResolver {
   ) {
     const raw = ctx?.req?.headers?.['idempotency-key'];
     const idempotencyKey = Array.isArray(raw) ? raw[0] : raw;
-    return this.trace(
+    return traced(
+      this.logger,
       `updateSubscription id=${id}`,
       'subscription.update',
       () => this.updateSubscriptionUseCase.execute(id, input, idempotencyKey),
     );
-  }
-
-  /** Wraps a resolver action with a span plus uniform start/success/failure logs. */
-  private async trace<T>(
-    label: string,
-    spanName: string,
-    action: () => Promise<T>,
-  ): Promise<T> {
-    this.logger.log(`subscription-resolver: ${label} starting`);
-    try {
-      const result = await withSpan(spanName, action);
-      this.logger.log(`subscription-resolver: ${label} succeeded`);
-      return result;
-    } catch (error) {
-      this.logger.error(`subscription-resolver: ${label} failed`, error);
-      throw error;
-    }
   }
 }
